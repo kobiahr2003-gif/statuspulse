@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-checker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-checker
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-checker
+      annotations:
+        checksum/sites: {{ include (print $.Template.BasePath "/sites-configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: checker
+          image: "{{ .Values.images.checker.repository }}:{{ .Values.images.checker.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          env:
+            - name: MONGO_URL
+              value: "mongodb://{{ .Release.Name }}-mongo:27017"
+            - name: CHECK_INTERVAL
+              value: "{{ .Values.checkInterval }}"
+            - name: SITES_FILE
+              value: /config/sites.yaml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: sites
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: sites
+          configMap:
+            name: {{ .Release.Name }}-sites

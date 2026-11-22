@@ -1,0 +1,33 @@
+images:
+  checker:
+    repository: statuspulse-checker
+    tag: "0.1"
+  web:
+    repository: statuspulse-web
+    tag: "0.1"
+  pullPolicy: IfNotPresent
+
+checkInterval: 60
+
+web:
+  replicas: 2
+
+mongo:
+  image: mongo:7
+  storage: 1Gi
+
+sites:
+  - name: Google
+    url: https://www.google.com
+  - name: GitHub
+    url: https://github.com
+  - name: Wikipedia Hebrew
+    url: https://he.wikipedia.org
+  - name: Gov.il
+    url: https://www.gov.il
+  - name: Israel Railways
+    url: https://www.rail.co.il
+  - name: Test - always 500
+    url: https://httpbin.org/status/500
+  - name: Test - no such site
+    url: https://statuspulse-no-such-site-12345.com

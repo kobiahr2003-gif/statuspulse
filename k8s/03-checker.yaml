@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checker
+  namespace: statuspulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checker
+  template:
+    metadata:
+      labels:
+        app: checker
+    spec:
+      containers:
+        - name: checker
+          image: statuspulse-checker:0.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MONGO_URL
+              value: mongodb://mongo:27017
+            - name: CHECK_INTERVAL
+              value: "60"
+            - name: SITES_FILE
+              value: /config/sites.yaml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: sites
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: sites
+          configMap:
+            name: sites

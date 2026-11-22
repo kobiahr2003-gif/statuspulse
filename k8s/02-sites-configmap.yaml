@@ -1,0 +1,29 @@
+apiVersion: v1
+data:
+  sites.yaml: |-
+    # Sites that StatusPulse checks every minute
+    sites:
+      - name: Google
+        url: https://www.google.com
+
+      - name: GitHub
+        url: https://github.com
+
+      - name: Wikipedia Hebrew
+        url: https://he.wikipedia.org
+
+      - name: Gov.il
+        url: https://www.gov.il
+
+      - name: Israel Railways
+        url: https://www.rail.co.il
+
+      - name: Test - always 500
+        url: https://httpbin.org/status/500
+
+      - name: Test - no such site
+        url: https://statuspulse-no-such-site-12345.com
+kind: ConfigMap
+metadata:
+  name: sites
+  namespace: statuspulse
