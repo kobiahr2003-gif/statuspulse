@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  checker:
+    build: ./checker
+    restart: unless-stopped
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      CHECK_INTERVAL: "60"
+    volumes:
+      - ./sites.yaml:/app/sites.yaml:ro
+    depends_on:
+      - mongo
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+    ports:
+      - "8080:5000"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo-data:
