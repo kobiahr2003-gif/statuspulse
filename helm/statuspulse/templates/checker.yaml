@@ -18,6 +18,9 @@ spec:
         - name: checker
           image: "{{ .Values.images.checker.repository }}:{{ .Values.images.checker.tag }}"
           imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: 8000
           env:
             - name: MONGO_URL
               value: "mongodb://{{ .Release.Name }}-mongo:27017"

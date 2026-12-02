@@ -1,0 +1,13 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}-checker
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-checker
+  endpoints:
+    - port: metrics
+      interval: 30s
+{{- end }}

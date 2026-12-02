@@ -1,0 +1,5 @@
+images:
+  checker:
+    repository: ghcr.io/kobiahr2003-gif/statuspulse-checker
+  web:
+    repository: ghcr.io/kobiahr2003-gif/statuspulse-web
