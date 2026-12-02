@@ -1,6 +1,6 @@
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 import yaml
@@ -25,7 +25,7 @@ def check_site(site):
     result = {
         "name": site["name"],
         "url": site["url"],
-        "checked_at": datetime.now(timezone.utc),
+        "checked_at": datetime.now(UTC),
     }
     try:
         response = requests.get(

@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from flask import Flask, render_template
 from pymongo import MongoClient
@@ -12,7 +12,7 @@ checks = MongoClient(MONGO_URL)["statuspulse"]["checks"]
 
 @app.route("/")
 def index():
-    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    since = datetime.now(UTC) - timedelta(hours=24)
     sites = []
     for name in sorted(checks.distinct("name")):
         last = checks.find_one({"name": name}, sort=[("checked_at", -1)])
