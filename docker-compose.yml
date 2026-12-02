@@ -11,6 +11,8 @@ services:
     environment:
       MONGO_URL: mongodb://mongo:27017
       CHECK_INTERVAL: "60"
+    ports:
+      - "8000:8000"
     volumes:
       - ./sites.yaml:/app/sites.yaml:ro
     depends_on:

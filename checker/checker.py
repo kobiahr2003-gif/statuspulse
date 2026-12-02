@@ -4,13 +4,19 @@ from datetime import UTC, datetime
 
 import requests
 import yaml
+from prometheus_client import Counter, Gauge, start_http_server  # NEW
 from pymongo import MongoClient
 
-# Settings come from environment variables, with defaults
 SITES_FILE = os.getenv("SITES_FILE", "sites.yaml")
 INTERVAL = int(os.getenv("CHECK_INTERVAL", "60"))
 TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "10"))
-MONGO_URL = os.getenv("MONGO_URL")  # empty = print only, no database
+MONGO_URL = os.getenv("MONGO_URL")
+METRICS_PORT = int(os.getenv("METRICS_PORT", "8000"))  # NEW
+
+# NEW: the three metrics Prometheus will collect
+CHECKS = Counter("statuspulse_checks_total", "Number of site checks", ["site", "result"])
+SITE_UP = Gauge("statuspulse_site_up", "1 if the site is up, 0 if it is down", ["site"])
+RESPONSE_MS = Gauge("statuspulse_response_ms", "Last response time in milliseconds", ["site"])
 
 
 def load_sites(path):
@@ -34,7 +40,11 @@ def check_site(site):
             headers={"User-Agent": "StatusPulse/0.1 (portfolio project)"},
         )
         result["status_code"] = response.status_code
-        result["up"] = response.status_code < 400
+        expected = site.get("expected_status")  # NEW
+        if expected:
+            result["up"] = response.status_code == expected
+        else:
+            result["up"] = response.status_code < 400
         result["error"] = None
     except requests.RequestException as exc:
         result["status_code"] = None
@@ -44,16 +54,26 @@ def check_site(site):
     return result
 
 
+def record_metrics(result):  # NEW
+    """Update the Prometheus metrics with one check result."""
+    name = result["name"]
+    CHECKS.labels(site=name, result="up" if result["up"] else "down").inc()
+    SITE_UP.labels(site=name).set(1 if result["up"] else 0)
+    RESPONSE_MS.labels(site=name).set(result["response_ms"])
+
+
 def main():
     sites = load_sites(SITES_FILE)
     collection = None
     if MONGO_URL:
         collection = MongoClient(MONGO_URL)["statuspulse"]["checks"]
 
-    print(f"StatusPulse checker started: {len(sites)} sites, every {INTERVAL}s", flush=True)
+    start_http_server(METRICS_PORT)  # NEW: opens /metrics on port 8000
+    print(f"StatusPulse checker started: {len(sites)} sites, every {INTERVAL}s, metrics on :{METRICS_PORT}", flush=True)
     while True:
         for site in sites:
             result = check_site(site)
+            record_metrics(result)  # NEW
             state = "UP  " if result["up"] else "DOWN"
             print(f"{state} {result['name']:<22} code={result['status_code']} {result['response_ms']}ms", flush=True)
             if collection is not None:

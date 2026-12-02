@@ -23,10 +23,12 @@ sites:
     url: https://github.com
   - name: Wikipedia Hebrew
     url: https://he.wikipedia.org
-  - name: Gov.il
+   -name: Gov.il
     url: https://www.gov.il
+    expected_status: 403
   - name: Israel Railways
     url: https://www.rail.co.il
+    expected_status: 403
   - name: Test - always 500
     url: https://httpbin.org/status/500
   - name: Test - no such site
