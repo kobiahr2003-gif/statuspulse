@@ -13,7 +13,7 @@ from Docker Compose on a laptop to Kubernetes, CI/CD, monitoring and the cloud.
 
 - [x] **Stage 1** - Python checker + MongoDB + Flask dashboard, running with Docker Compose
 - [x] **Stage 2** - Kubernetes manifests, Helm chart and CI/CD with GitHub Actions
-- [ ] **Stage 3** - Monitoring with Prometheus and Grafana, alerts to Telegram
+- [x] **Stage 3** - Monitoring with Prometheus and Grafana, alerts to Telegram
 - [ ] **Stage 4** - Multi-region checks
 - [ ] **Stage 5** - Cost watchdog
 - [ ] **Stage 6** - AWS infrastructure with Terraform
@@ -117,10 +117,25 @@ helm rollback statuspulse -n statuspulse
 
 ---
 
-<!-- ===================== STAGE 3 =====================
-     When Stage 3 is done: change "- [ ] **Stage 3**" in the Roadmap to "- [x]",
-     delete this comment and paste the Stage 3 section here.
-     ==================================================== -->
+## Stage 3 - Monitoring and alerts
+
+The checker exposes Prometheus metrics on port 8000 (`/metrics`):
+
+| Metric | Type | Meaning |
+|---|---|---|
+| `statuspulse_checks_total` | Counter | Number of checks, by site and result |
+| `statuspulse_site_up` | Gauge | 1 = up, 0 = down |
+| `statuspulse_response_ms` | Gauge | Last response time in ms |
+
+- **kube-prometheus-stack** (Helm) runs Prometheus, Grafana and Alertmanager (`monitoring/values.yaml`)
+- A **ServiceMonitor** in the chart tells Prometheus to scrape the checker every 30s
+- A **PrometheusRule** fires `StatusPulseSiteDown` when a real site is down for 3 minutes,
+  and `StatusPulseCheckerMissing` when the checker itself stops reporting
+- **Alertmanager** routes StatusPulse alerts to a Telegram bot (the token lives in a git-ignored values file)
+- The Grafana dashboard is stored as code in `monitoring/statuspulse-dashboard.json`
+
+Sites can define `expected_status` (for example 403 for sites that block bots),
+so "alive but blocking" is not reported as down.
 
 <!-- ===================== STAGE 4 =====================
      Paste the Stage 4 section here when it is done.
