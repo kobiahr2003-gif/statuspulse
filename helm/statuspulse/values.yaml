@@ -38,3 +38,10 @@ metrics:
     enabled: false
   alerts:
     enabled: false
+regions:
+  - name: il
+    timeout: 10
+  - name: eu
+    timeout: 10
+  - name: us
+    timeout: 10
