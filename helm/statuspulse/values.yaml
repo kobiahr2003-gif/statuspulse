@@ -33,7 +33,6 @@ sites:
     url: https://httpbin.org/status/500
   - name: Test - no such site
     url: https://statuspulse-no-such-site-12345.com
-
 metrics:
   serviceMonitor:
     enabled: false

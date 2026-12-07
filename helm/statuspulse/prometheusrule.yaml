@@ -1,0 +1,27 @@
+{{- if .Values.metrics.alerts.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-alerts
+spec:
+  groups:
+    - name: statuspulse
+      rules:
+        - alert: StatusPulseSiteDown
+          expr: statuspulse_site_up{site!~"Test.*"} == 0
+          for: 3m
+          labels:
+            severity: warning
+            project: statuspulse
+          annotations:
+            summary: '{{`{{ $labels.site }}`}} is down'
+            description: '{{`{{ $labels.site }}`}} has been down for more than 3 minutes.'
+        - alert: StatusPulseCheckerMissing
+          expr: absent(up{job="{{ .Release.Name }}-checker"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+            project: statuspulse
+          annotations:
+            summary: 'The StatusPulse checker is not reporting'
+{{- end }}
