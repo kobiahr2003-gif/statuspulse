@@ -4,19 +4,20 @@ from datetime import UTC, datetime
 
 import requests
 import yaml
-from prometheus_client import Counter, Gauge, start_http_server  # NEW
+from prometheus_client import Counter, Gauge, start_http_server
 from pymongo import MongoClient
 
 SITES_FILE = os.getenv("SITES_FILE", "sites.yaml")
 INTERVAL = int(os.getenv("CHECK_INTERVAL", "60"))
-TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "10"))
+TIMEOUT = float(os.getenv("REQUEST_TIMEOUT", "10"))  # NEW in stage 4: float, not int
 MONGO_URL = os.getenv("MONGO_URL")
-METRICS_PORT = int(os.getenv("METRICS_PORT", "8000"))  # NEW
+METRICS_PORT = int(os.getenv("METRICS_PORT", "8000"))
+REGION = os.getenv("REGION", "local")  # NEW in stage 4
 
-# NEW: the three metrics Prometheus will collect
-CHECKS = Counter("statuspulse_checks_total", "Number of site checks", ["site", "result"])
-SITE_UP = Gauge("statuspulse_site_up", "1 if the site is up, 0 if it is down", ["site"])
-RESPONSE_MS = Gauge("statuspulse_response_ms", "Last response time in milliseconds", ["site"])
+# NEW in stage 4: every metric also has a "region" label
+CHECKS = Counter("statuspulse_checks_total", "Number of site checks", ["site", "result", "region"])
+SITE_UP = Gauge("statuspulse_site_up", "1 if the site is up, 0 if it is down", ["site", "region"])
+RESPONSE_MS = Gauge("statuspulse_response_ms", "Last response time in milliseconds", ["site", "region"])
 
 
 def load_sites(path):
@@ -31,6 +32,7 @@ def check_site(site):
     result = {
         "name": site["name"],
         "url": site["url"],
+        "region": REGION,  # NEW in stage 4
         "checked_at": datetime.now(UTC),
     }
     try:
@@ -40,7 +42,7 @@ def check_site(site):
             headers={"User-Agent": "StatusPulse/0.1 (portfolio project)"},
         )
         result["status_code"] = response.status_code
-        expected = site.get("expected_status")  # NEW
+        expected = site.get("expected_status")
         if expected:
             result["up"] = response.status_code == expected
         else:
@@ -54,12 +56,12 @@ def check_site(site):
     return result
 
 
-def record_metrics(result):  # NEW
+def record_metrics(result):
     """Update the Prometheus metrics with one check result."""
     name = result["name"]
-    CHECKS.labels(site=name, result="up" if result["up"] else "down").inc()
-    SITE_UP.labels(site=name).set(1 if result["up"] else 0)
-    RESPONSE_MS.labels(site=name).set(result["response_ms"])
+    CHECKS.labels(site=name, result="up" if result["up"] else "down", region=REGION).inc()
+    SITE_UP.labels(site=name, region=REGION).set(1 if result["up"] else 0)
+    RESPONSE_MS.labels(site=name, region=REGION).set(result["response_ms"])
 
 
 def main():
@@ -68,14 +70,14 @@ def main():
     if MONGO_URL:
         collection = MongoClient(MONGO_URL)["statuspulse"]["checks"]
 
-    start_http_server(METRICS_PORT)  # NEW: opens /metrics on port 8000
-    print(f"StatusPulse checker started: {len(sites)} sites, every {INTERVAL}s, metrics on :{METRICS_PORT}", flush=True)
+    start_http_server(METRICS_PORT)
+    print(f"StatusPulse checker started in region {REGION}: {len(sites)} sites, every {INTERVAL}s", flush=True)
     while True:
         for site in sites:
             result = check_site(site)
-            record_metrics(result)  # NEW
+            record_metrics(result)
             state = "UP  " if result["up"] else "DOWN"
-            print(f"{state} {result['name']:<22} code={result['status_code']} {result['response_ms']}ms", flush=True)
+            print(f"[{REGION}] {state} {result['name']:<22} code={result['status_code']} {result['response_ms']}ms", flush=True)
             if collection is not None:
                 collection.insert_one(result)
         time.sleep(INTERVAL)
