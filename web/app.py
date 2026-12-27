@@ -67,7 +67,7 @@ def index():
     return render_template("index.html", rows=rows, now=now)
 
 
-@app.route("/healthz")
+@app.route("/health")
 def healthz():
     return {"status": "ok"}
 
