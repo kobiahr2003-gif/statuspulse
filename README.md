@@ -15,7 +15,7 @@ from Docker Compose on a laptop to Kubernetes, CI/CD, monitoring and the cloud.
 - [x] **Stage 2** - Kubernetes manifests, Helm chart and CI/CD with GitHub Actions
 - [x] **Stage 3** - Monitoring with Prometheus and Grafana, alerts to Telegram
 - [x] **Stage 4** - Multi-region checks
-- [ ] **Stage 5** - Cost watchdog
+- [x] **Stage 5** - Cost watchdog
 - [ ] **Stage 6** - AWS infrastructure with Terraform
 
 ## Architecture
@@ -151,9 +151,20 @@ A single Helm template creates all three with `range`.
 
 > In this stage the regions are simulated on one cluster. In Stage 6 they run in real AWS regions.
 
-<!-- ===================== STAGE 5 =====================
-     Paste the Stage 5 section here when it is done.
-     ==================================================== -->
+## Stage 5 – Cost Watchdog (FinOps)
+
+A daily Kubernetes CronJob that asks Prometheus how much CPU and memory the
+`statuspulse` namespace requests versus how much it actually uses, estimates a
+monthly cost, and sends a short report to Telegram.
+
+- Script: `helm/statuspulse/files/watchdog.py` (Python stdlib only)
+- Runs: every day at 08:00 Asia/Jerusalem (`costWatchdog.schedule`)
+- Alert: `StatusPulseOverProvisioned` fires when CPU requests are >10x usage for 1h
+- Prices in values.yaml are example numbers, not real cloud prices
+
+Run it now:
+    kubectl create job watchdog-test --from=cronjob/statuspulse-cost-watchdog -n statuspulse
+    kubectl logs -n statuspulse job/watchdog-test
 
 <!-- ===================== STAGE 6 =====================
      Paste the Stage 6 section here when it is done.
