@@ -5,32 +5,47 @@
   <meta http-equiv="refresh" content="30">
   <title>StatusPulse</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; background: #f6f7f9; color: #222; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 10px; border-bottom: 1px solid #e3e5e8; text-align: right; }
-    .up { color: #1a7f37; font-weight: bold; }
-    .down { color: #cf222e; font-weight: bold; }
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #f7f7f8; color: #222; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { padding: .6rem .8rem; border-bottom: 1px solid #e5e5e5; text-align: right; }
+    th { background: #fafafa; }
+    .up { color: #1a7f37; font-weight: 600; }
+    .down { color: #cf222e; font-weight: 600; }
+    .region { display: inline-block; margin-left: .4rem; padding: .1rem .4rem; border-radius: 4px; font-size: .85rem; }
+    .region.up { background: #dafbe1; }
+    .region.down { background: #ffebe9; }
+    .muted { color: #777; font-size: .9rem; }
   </style>
 </head>
 <body>
   <h1>StatusPulse</h1>
-  <p>מצב השירותים, מתעדכן כל 30 שניות</p>
+  <p class="muted">עודכן: {{ now }} · מצב לפי רוב האזורים</p>
   <table>
     <tr>
-      <th>מצב</th><th>שירות</th><th>זמן תגובה</th>
-      <th>קוד</th><th>זמינות 24 שעות</th><th>בדיקה אחרונה (UTC)</th>
+      <th>אתר</th>
+      <th>מצב</th>
+      <th>אזורים</th>
+      <th>קוד</th>
+      <th>זמן תגובה</th>
+      <th>נבדק</th>
+      <th>כתובת</th>
     </tr>
-    {% for s in sites %}
+    {% for row in rows %}
     <tr>
-      <td class="{{ 'up' if s.up else 'down' }}">{{ '● תקין' if s.up else '● נפל' }}</td>
-      <td><a href="{{ s.url }}">{{ s.name }}</a></td>
-      <td>{{ s.response_ms }} ms</td>
-      <td>{{ s.status_code or '-' }}</td>
-      <td>{{ (s.uptime ~ '%') if s.uptime is not none else '-' }}</td>
-      <td>{{ s.checked_at.strftime('%H:%M:%S') }}</td>
+      <td>{{ row.name }}</td>
+      <td class="{{ 'up' if row.up else 'down' }}">{{ 'UP' if row.up else 'DOWN' }}</td>
+      <td>
+        {% for region, ok in row.regions %}
+        <span class="region {{ 'up' if ok else 'down' }}">{{ region }}</span>
+        {% endfor %}
+      </td>
+      <td>{{ row.status_code or '-' }}</td>
+      <td>{{ row.response_ms }}ms</td>
+      <td>{{ row.checked_at }}</td>
+      <td><a href="{{ row.url }}" target="_blank">קישור</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="6">עדיין אין נתונים. חכה דקה לבדיקה הראשונה.</td></tr>
+    <tr><td colspan="7">אין עדיין תוצאות. ה-checker רץ פעם בדקה.</td></tr>
     {% endfor %}
   </table>
 </body>

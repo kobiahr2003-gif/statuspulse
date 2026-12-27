@@ -1,5 +1,5 @@
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from flask import Flask, render_template
 from pymongo import MongoClient
@@ -10,27 +10,67 @@ app = Flask(__name__)
 checks = MongoClient(MONGO_URL)["statuspulse"]["checks"]
 
 
+def latest_results():
+    """Return the newest check of every (site, region) pair."""
+    pipeline = [
+        {"$sort": {"checked_at": -1}},
+        {
+            "$group": {
+                "_id": {"name": "$name", "region": {"$ifNull": ["$region", "local"]}},
+                "doc": {"$first": "$$ROOT"},
+            }
+        },
+    ]
+    return [row["doc"] for row in checks.aggregate(pipeline)]
+
+
+def region_states(results):
+    """Group results by site: {site_name: {region: True/False}}."""
+    states = {}
+    for r in results:
+        region = r.get("region", "local")
+        states.setdefault(r["name"], {})[region] = r["up"]
+    return states
+
+
+def build_rows():
+    results = latest_results()
+    states = region_states(results)
+    newest = {}
+    for r in results:
+        current = newest.get(r["name"])
+        if current is None or r["checked_at"] > current["checked_at"]:
+            newest[r["name"]] = r
+
+    rows = []
+    for name, regions in sorted(states.items()):
+        last = newest[name]
+        up = sum(regions.values()) * 2 > len(regions)  # majority (quorum)
+        rows.append(
+            {
+                "name": name,
+                "url": last["url"],
+                "up": up,
+                "regions": sorted(regions.items()),
+                "status_code": last.get("status_code"),
+                "response_ms": last.get("response_ms"),
+                "checked_at": last["checked_at"].strftime("%H:%M:%S"),
+            }
+        )
+    return rows
+
+
 @app.route("/")
 def index():
-    since = datetime.now(UTC) - timedelta(hours=24)
-    sites = []
-    for name in sorted(checks.distinct("name")):
-        last = checks.find_one({"name": name}, sort=[("checked_at", -1)])
-        recent = {"name": name, "checked_at": {"$gte": since}}
-        total = checks.count_documents(recent)
-        ups = checks.count_documents({**recent, "up": True})
-        sites.append({
-            "name": name, 
-            "url": last["url"],
-            "up": last["up"],
-            "status_code": last["status_code"],
-            "response_ms": last["response_ms"],
-            "checked_at": last["checked_at"],
-            "uptime": round(ups / total * 100, 2) if total else None,
-        })
-    return render_template("index.html", sites=sites)
+    rows = build_rows()
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+    return render_template("index.html", rows=rows, now=now)
 
 
-@app.route("/health")
-def health():
+@app.route("/healthz")
+def healthz():
     return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
