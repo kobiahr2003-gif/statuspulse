@@ -9,7 +9,7 @@ sites:
   - name: Wikipedia Hebrew
     url: https://he.wikipedia.org
 
-    -name: Gov.il
+  - name: Gov.il
     url: https://www.gov.il
     expected_status: 200
 
