@@ -1,0 +1,62 @@
+{{- if .Values.costWatchdog.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-cost-watchdog
+data:
+  watchdog.py: |-
+{{ .Files.Get "files/watchdog.py" | indent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-cost-watchdog
+spec:
+  schedule: "{{ .Values.costWatchdog.schedule }}"
+  timeZone: "{{ .Values.costWatchdog.timeZone }}"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: watchdog
+              image: python:3.12-slim
+              command: ["python", "/app/watchdog.py"]
+              env:
+                - name: TARGET_NAMESPACE
+                  value: "{{ .Release.Namespace }}"
+                - name: PRICE_CPU_HOUR
+                  value: "{{ .Values.costWatchdog.priceCpuHour }}"
+                - name: PRICE_GB_HOUR
+                  value: "{{ .Values.costWatchdog.priceGbHour }}"
+                - name: TELEGRAM_BOT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Release.Name }}-telegram
+                      key: bot_token
+                      optional: true
+                - name: TELEGRAM_CHAT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Release.Name }}-telegram
+                      key: chat_id
+                      optional: true
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+          volumes:
+            - name: script
+              configMap:
+                name: {{ .Release.Name }}-cost-watchdog
+{{- end }}

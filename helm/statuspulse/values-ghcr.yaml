@@ -9,3 +9,5 @@ metrics:
     enabled: true
   alerts:
     enabled: true
+costWatchdog:
+  enabled: true

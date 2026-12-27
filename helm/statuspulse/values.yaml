@@ -45,3 +45,9 @@ regions:
     timeout: 10
   - name: us
     timeout: 10
+costWatchdog:
+  enabled: false
+  schedule: "0 8 * * *"
+  timeZone: "Asia/Jerusalem"
+  priceCpuHour: 0.03
+  priceGbHour: 0.004
