@@ -14,7 +14,7 @@ from Docker Compose on a laptop to Kubernetes, CI/CD, monitoring and the cloud.
 - [x] **Stage 1** - Python checker + MongoDB + Flask dashboard, running with Docker Compose
 - [x] **Stage 2** - Kubernetes manifests, Helm chart and CI/CD with GitHub Actions
 - [x] **Stage 3** - Monitoring with Prometheus and Grafana, alerts to Telegram
-- [ ] **Stage 4** - Multi-region checks
+- [x] **Stage 4** - Multi-region checks
 - [ ] **Stage 5** - Cost watchdog
 - [ ] **Stage 6** - AWS infrastructure with Terraform
 
@@ -137,9 +137,19 @@ The checker exposes Prometheus metrics on port 8000 (`/metrics`):
 Sites can define `expected_status` (for example 403 for sites that block bots),
 so "alive but blocking" is not reported as down.
 
-<!-- ===================== STAGE 4 =====================
-     Paste the Stage 4 section here when it is done.
-     ==================================================== -->
+## Stage 4 – Multi-region checks
+
+Three checkers (`il`, `eu`, `us`) check every site independently.
+A single Helm template creates all three with `range`.
+
+- **Quorum:** a site is DOWN only if more than half of the regions see it down.
+- **Alerts:**
+  - `StatusPulseSiteDown` – most regions see the site down (real outage).
+  - `StatusPulseRegionalIssue` – most sites are down in one region (network problem in that region).
+  - `StatusPulseCheckerMissing` – fewer checkers are running than regions.
+- **Tested by simulation:** a 0.01s timeout in `eu` fired only the regional alert; an unreachable `.invalid` site fired only the site alert.
+
+> In this stage the regions are simulated on one cluster. In Stage 6 they run in real AWS regions.
 
 <!-- ===================== STAGE 5 =====================
      Paste the Stage 5 section here when it is done.
