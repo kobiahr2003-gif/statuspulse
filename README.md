@@ -16,7 +16,7 @@ from Docker Compose on a laptop to Kubernetes, CI/CD, monitoring and the cloud.
 - [x] **Stage 3** - Monitoring with Prometheus and Grafana, alerts to Telegram
 - [x] **Stage 4** - Multi-region checks
 - [x] **Stage 5** - Cost watchdog
-- [ ] **Stage 6** - AWS infrastructure with Terraform
+- [x] **Stage 6** - AWS infrastructure with Terraform
 
 ## Architecture
 
@@ -166,9 +166,20 @@ Run it now:
     kubectl create job watchdog-test --from=cronjob/statuspulse-cost-watchdog -n statuspulse
     kubectl logs -n statuspulse job/watchdog-test
 
-<!-- ===================== STAGE 6 =====================
-     Paste the Stage 6 section here when it is done.
-     ==================================================== -->
+## Stage 6 – AWS with Terraform
+
+Terraform (`infra/terraform`) provisions a single EC2 instance in eu-central-1
+running k3s, then the same Helm charts from stages 2-5 are deployed to it.
+
+- Resources: key pair, security group (SSH only, only from my IP), EC2 instance
+- Ubuntu 24.04 AMI found with a `data "aws_ami"` source, k3s installed via user_data
+- No public Kubernetes API: kubectl and helm reach k3s through an SSH tunnel
+- All resources tagged `Project=statuspulse` via `default_tags` for cost tracking
+- The environment is created per session and removed with `terraform destroy`
+
+    cd infra/terraform
+    export TF_VAR_my_ip="$(curl -s https://checkip.amazonaws.com)/32"
+    terraform init && terraform apply
 
 ## Project layout
 
