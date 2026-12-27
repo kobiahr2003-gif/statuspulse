@@ -8,20 +8,40 @@ spec:
     - name: statuspulse
       rules:
         - alert: StatusPulseSiteDown
-          expr: statuspulse_site_up{site!~"Test.*"} == 0
+          expr: |
+            count by (site)(statuspulse_site_up{site!~"Test.*"} == 0)
+            /
+            count by (site)(statuspulse_site_up{site!~"Test.*"})
+            > 0.5
           for: 3m
           labels:
             severity: warning
             project: statuspulse
           annotations:
-            summary: '{{`{{ $labels.site }}`}} is down'
-            description: '{{`{{ $labels.site }}`}} has been down for more than 3 minutes.'
+            summary: '{{`{{ $labels.site }}`}} is down in most regions'
+
+        - alert: StatusPulseRegionalIssue
+          expr: |
+            count by (region)(statuspulse_site_up{site!~"Test.*"} == 0)
+            /
+            count by (region)(statuspulse_site_up{site!~"Test.*"})
+            > 0.5
+          for: 3m
+          labels:
+            severity: warning
+            project: statuspulse
+          annotations:
+            summary: 'Region {{`{{ $labels.region }}`}} sees most sites down - probably a network problem in that region'
+
         - alert: StatusPulseCheckerMissing
-          expr: absent(up{job="{{ .Release.Name }}-checker"} == 1)
+          expr: |
+            count(up{job="{{ .Release.Name }}-checker"} == 1) < {{ len .Values.regions }}
+            or
+            absent(up{job="{{ .Release.Name }}-checker"} == 1)
           for: 5m
           labels:
             severity: critical
             project: statuspulse
           annotations:
-            summary: 'The StatusPulse checker is not reporting'
+            summary: 'Fewer than {{ len .Values.regions }} StatusPulse checkers are running'
 {{- end }}
