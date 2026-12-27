@@ -44,4 +44,17 @@ spec:
             project: statuspulse
           annotations:
             summary: 'Fewer than {{ len .Values.regions }} StatusPulse checkers are running'
+
+        - alert: StatusPulseOverProvisioned
+          expr: |
+            sum(kube_pod_container_resource_requests{namespace="{{ .Release.Namespace }}", resource="cpu"})
+            /
+            sum(rate(container_cpu_usage_seconds_total{namespace="{{ .Release.Namespace }}", container!=""}[30m]))
+            > 10
+          for: 1h
+          labels:
+            severity: info
+            project: statuspulse
+          annotations:
+            summary: 'StatusPulse requests more than 10x the CPU it actually uses - consider lowering requests'
 {{- end }}
