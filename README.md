@@ -10,11 +10,13 @@ It is a hands-on DevOps portfolio project, built in six stages: from Docker Comp
 laptop, through Kubernetes, Helm, CI/CD, monitoring and cost control, to AWS infrastructure
 provisioned with Terraform.
 
-<!--
-Screenshots: add them to docs/screenshots/ and uncomment.
-![Dashboard](docs/screenshots/dashboard.png)
-![Grafana](docs/screenshots/grafana.png)
--->
+![StatusPulse dashboard: majority status per site and the result from each region](docs/screenshots/dashboard.png)
+
+*The dashboard: each site's status by majority vote, with the result from every region (il, eu, us).*
+
+![Grafana uptime panel](docs/screenshots/grafana.png)
+
+*Grafana: uptime per site over 24 hours, from the checkers' Prometheus metrics.*
 
 ## What this project shows
 
