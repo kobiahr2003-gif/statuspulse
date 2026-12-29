@@ -1,0 +1,70 @@
+{{- if .Values.networkPolicy.enabled }}
+# Default: nothing may connect to pods of this release.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-default-deny
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# Mongo: only the web and checker pods of this release.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-mongo
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}-mongo
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ .Release.Name }}-web
+        - podSelector:
+            matchLabels:
+              app: {{ .Release.Name }}-checker
+      ports:
+        - port: 27017
+---
+# Web: the Ingress controller, and pods labeled as allowed clients.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-web
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}-web
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+        - podSelector:
+            matchLabels:
+              statuspulse.io/client: "true"
+      ports:
+        - port: 5000
+---
+# Checker metrics: only Prometheus.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-checker-metrics
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}-checker
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.prometheusNamespace }}
+      ports:
+        - port: 8000
+{{- end }}

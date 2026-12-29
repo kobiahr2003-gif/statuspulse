@@ -10,7 +10,20 @@ images:
 checkInterval: 60
 
 web:
-  replicas: 2
+  replicas: 2  # used only when hpa.enabled is false
+
+# DeployBoard stage 5: who may talk to which pod
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+  prometheusNamespace: monitoring
+
+# DeployBoard stage 5: scale web on CPU
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  cpuUtilization: 60
 
 mongo:
   image: mongo:7
